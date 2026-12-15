@@ -114,10 +114,12 @@
   const $ = (id) => document.getElementById(id);
   const DPMM = 8; // 203 dpi
   const CHUNK = 180; // cabe no MTU do iPhone (185) e do Windows
+  // UUIDs sempre como texto completo: o Bluefy (iPhone) não aceita números como 0x18f0.
+  const u16 = (n) => `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb`;
   const SERVICES = [
-    { svc: 0x18f0, chr: 0x2af1 },
+    { svc: u16(0x18f0), chr: u16(0x2af1) },
     { svc: '49535343-fe7d-4ae5-8fa9-9fafd205e455', chr: '49535343-8841-43f4-a8d4-ecbe34729bb3' },
-    { svc: 0xfff0, chr: 0xfff2 },
+    { svc: u16(0xfff0), chr: u16(0xfff2) },
     { svc: 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', chr: 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f' },
   ];
   const SETTINGS = ['wmm', 'hmm', 'gap', 'copies', 'thr', 'trim', 'autorot', 'rot180', 'invert', 'fast', 'density'];
@@ -170,10 +172,15 @@
     if (!navigator.bluetooth) return;
     try {
       if (!device) {
-        device = await navigator.bluetooth.requestDevice({
-          filters: [{ namePrefix: 'MDK' }, { services: [0x18f0] }],
-          optionalServices: SERVICES.map((s) => s.svc),
-        });
+        log('Procurando impressora…');
+        const optionalServices = SERVICES.map((s) => s.svc);
+        try {
+          device = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'MDK' }], optionalServices });
+        } catch (e) {
+          if (e && e.name === 'NotFoundError') throw e;
+          // navegador não aceitou o filtro: mostra todos os aparelhos
+          device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
+        }
         device.addEventListener('gattserverdisconnected', () => { chr = null; setConnected(false); log('Conexão perdida.'); });
       }
       log('Conectando…');
@@ -194,7 +201,7 @@
   async function sendBytes(bytes, fast, onProgress) {
     for (let i = 0, n = 0; i < bytes.length; i += CHUNK, n++) {
       if (!chr) throw new Error('Impressora desconectada durante o envio.');
-      const part = bytes.subarray(i, i + CHUNK);
+      const part = bytes.slice(i, i + CHUNK); // cópia própria (alguns navegadores enviam o buffer inteiro de um subarray)
       if (fast && chr.writeValueWithoutResponse) {
         await chr.writeValueWithoutResponse(part);
         if (n % 6 === 5) await sleep(20);
