@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title>Etiquetas MDK-022</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #1b1f24; --muted: #5d6673; --line: #d9dde3;
+    --accent: #1f6feb; --accent-text: #ffffff; --ok: #1a7f37; --bad: #c62828; --warn-bg: #fff4d6; --warn-text: #6b4e00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1216; --card: #191d23; --text: #e8eaed; --muted: #9aa3ad; --line: #2c323a;
+      --accent: #4c8dff; --accent-text: #0b0d10; --ok: #4ac26b; --bad: #ff6b6b; --warn-bg: #3a2f10; --warn-text: #ffd978; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 1.35rem; margin: 0 0 6px; }
+  h2 { font-size: 1rem; margin: 0 0 12px; }
+  main { max-width: 640px; margin: 0 auto; padding: 0 16px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; }
+  .status { margin: 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .status::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+  .status.on::before { background: var(--ok); }
+  button { font: inherit; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 11px 16px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button.big { width: 100%; padding: 15px; font-size: 1.1rem; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin-bottom: 12px; }
+  label { display: block; font-size: .9rem; color: var(--muted); }
+  input[type=number], select { display: block; width: 100%; margin-top: 4px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  input[type=range] { width: 100%; margin: 6px 0 12px; }
+  .check { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: .95rem; padding: 6px 0; }
+  .check input { width: 20px; height: 20px; flex: none; }
+  .file { display: block; border: 2px dashed var(--line); border-radius: 12px; padding: 20px; text-align: center;
+    color: var(--text); cursor: pointer; }
+  .file input { display: none; }
+  .muted { color: var(--muted); font-size: .9rem; margin: 8px 0 0; }
+  .warn { background: var(--warn-bg); color: var(--warn-text); border-radius: 10px; padding: 10px 12px; font-size: .92rem; }
+  .previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+  .previews figure { margin: 0; }
+  .previews canvas { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; display: block; }
+  .previews figcaption { font-size: .8rem; color: var(--muted); text-align: center; margin-top: 4px; }
+  progress { width: 100%; height: 10px; margin-top: 12px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: .92rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Etiquetas MDK-022</h1>
+  <p id="status" class="status">Impressora desconectada</p>
+</header>
+<main>
+  <p id="btWarn" class="warn" hidden></p>
+
+  <section class="card">
+    <h2>1. Impressora</h2>
+    <div class="row">
+      <button id="btnConnect" class="primary">Conectar via Bluetooth</button>
+      <button id="btnDisconnect" hidden>Desconectar</button>
+      <button id="btnTest" disabled>Etiqueta de teste</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Etiqueta</h2>
+    <label class="file"><input type="file" id="file" accept="application/pdf,image/*">
+      <span id="fileLabel">Toque para escolher o PDF ou imagem da etiqueta</span></label>
+    <p id="fileInfo" class="muted"></p>
+    <div id="previews" class="previews"></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Ajustes</h2>
+    <div class="grid">
+      <label>Largura (mm)<input type="number" id="wmm" value="100" min="20" max="110" step="1"></label>
+      <label>Altura (mm)<input type="number" id="hmm" value="150" min="20" max="300" step="1"></label>
+      <label>Espaço entre etiquetas (mm)<input type="number" id="gap" value="2" min="0" max="10" step="0.5"></label>
+      <label>Cópias<input type="number" id="copies" value="1" min="1" max="50" step="1"></label>
+    </div>
+    <label>Contraste: <span id="thrOut">160</span>
+      <input type="range" id="thr" min="60" max="240" value="160"></label>
+    <label class="check"><input type="checkbox" id="trim" checked> Recortar margens brancas do PDF</label>
+    <label class="check"><input type="checkbox" id="autorot" checked> Girar automaticamente para caber</label>
+    <details>
+      <summary>Mais opções</summary>
+      <label class="check"><input type="checkbox" id="rot180"> Girar 180°</label>
+      <label class="check"><input type="checkbox" id="invert"> Inverter cores (se sair tudo preto)</label>
+      <label class="check"><input type="checkbox" id="fast"> Envio rápido (pode falhar em etiquetas grandes)</label>
+      <label>Densidade (escurecimento)
+        <select id="density">
+          <option value="">Padrão da impressora</option>
+          <option>4</option><option>6</option><option>8</option><option>10</option><option>12</option><option>14</option>
+        </select></label>
+    </details>
+  </section>
+
+  <section class="card">
+    <button id="btnPrint" class="primary big" disabled>Imprimir</button>
+    <progress id="prog" value="0" max="100" hidden></progress>
+    <p id="log" class="muted"></p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const DPMM = 8; // 203 dpi
+  const CHUNK = 180; // cabe no MTU do iPhone (185) e do Windows
+  const SERVICES = [
+    { svc: 0x18f0, chr: 0x2af1 },
+    { svc: '49535343-fe7d-4ae5-8fa9-9fafd205e455', chr: '49535343-8841-43f4-a8d4-ecbe34729bb3' },
+    { svc: 0xfff0, chr: 0xfff2 },
+    { svc: 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', chr: 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f' },
+  ];
+  const SETTINGS = ['wmm', 'hmm', 'gap', 'copies', 'thr', 'trim', 'autorot', 'rot180', 'invert', 'fast', 'density'];
+  const pdfjsLib = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+  if (pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  let device = null, chr = null, busy = false;
+  let sources = [];   // canvases de alta resolução, uma por página
+  let labels = [];    // { bits, W, H, wb }
+
+  const log = (msg) => { $('log').textContent = msg; };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // ---------- configurações salvas ----------
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem('mdk022') || '{}');
+      for (const k of SETTINGS) if (k in s) {
+        const el = $(k); if (el.type === 'checkbox') el.checked = !!s[k]; else el.value = s[k];
+      }
+    } catch (e) { /* sem armazenamento */ }
+    $('thrOut').textContent = $('thr').value;
+  }
+  function saveSettings() {
+    try {
+      const s = {};
+      for (const k of SETTINGS) { const el = $(k); s[k] = el.type === 'checkbox' ? el.checked : el.value; }
+      localStorage.setItem('mdk022', JSON.stringify(s));
+    } catch (e) { /* sem armazenamento */ }
+  }
+  const opts = () => ({
+    wmm: Math.max(20, +$('wmm').value || 100), hmm: Math.max(20, +$('hmm').value || 150),
+    gap: Math.max(0, +$('gap').value || 0), copies: Math.max(1, Math.round(+$('copies').value || 1)),
+    thr: +$('thr').value, trim: $('trim').checked, autorot: $('autorot').checked,
+    rot180: $('rot180').checked, invert: $('invert').checked, fast: $('fast').checked, density: $('density').value,
+  });
+
+  // ---------- Bluetooth ----------
+  function setConnected(on) {
+    $('status').textContent = on ? `Conectada: ${device && device.name || 'impressora'}` : 'Impressora desconectada';
+    $('status').classList.toggle('on', on);
+    $('btnConnect').hidden = on; $('btnDisconnect').hidden = !on;
+    $('btnTest').disabled = !on;
+    refreshPrintButton();
+  }
+  function refreshPrintButton() { $('btnPrint').disabled = !(chr && labels.length) || busy; }
+
+  async function connect() {
+    if (!navigator.bluetooth) return;
+    try {
+      if (!device) {
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'MDK' }, { services: [0x18f0] }],
+          optionalServices: SERVICES.map((s) => s.svc),
+        });
+        device.addEventListener('gattserverdisconnected', () => { chr = null; setConnected(false); log('Conexão perdida.'); });
+      }
+      log('Conectando…');
+      const server = await device.gatt.connect();
+      chr = null;
+      for (const s of SERVICES) {
+        try { chr = await (await server.getPrimaryService(s.svc)).getCharacteristic(s.chr); break; } catch (e) { /* tenta o próximo */ }
+      }
+      if (!chr) throw new Error('Canal de impressão não encontrado nesta impressora.');
+      setConnected(true); log('Pronta para imprimir.');
+    } catch (e) {
+      if (e && e.name === 'NotFoundError') { log('Nenhuma impressora escolhida.'); device = null; return; }
+      log('Erro ao conectar: ' + (e && e.message || e));
+    }
+  }
+  function disconnect() { if (device && device.gatt.connected) device.gatt.disconnect(); chr = null; setConnected(false); }
+
+  async function sendBytes(bytes, fast, onProgress) {
+    for (let i = 0, n = 0; i < bytes.length; i += CHUNK, n++) {
+      if (!chr) throw new Error('Impressora desconectada durante o envio.');
+      const part = bytes.subarray(i, i + CHUNK);
+      if (fast && chr.writeValueWithoutResponse) {
+        await chr.writeValueWithoutResponse(part);
+        if (n % 6 === 5) await sleep(20);
+      } else if (chr.writeValueWithResponse) {
+        await chr.writeValueWithResponse(part);
+      } else {
+        await chr.writeValue(part);
+      }
+      if (onProgress) onProgress(Math.min(bytes.length, i + CHUNK) / bytes.length);
+    }
+  }
+
+  // ---------- arquivo -> imagens ----------
+  async function loadFile(file) {
+    sources = []; labels = []; $('previews').innerHTML = ''; refreshPrintButton();
+    $('fileLabel').textContent = file.name; $('fileInfo').textContent = 'Lendo arquivo…';
+    try {
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        if (!pdfjsLib) throw new Error('Leitor de PDF não carregou (sem internet?).');
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const base = page.getViewport({ scale: 1 });
+          const scale = 2200 / Math.max(base.width, base.height);
+          const vp = page.getViewport({ scale });
+          const c = document.createElement('canvas');
+          c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          sources.push(c);
+        }
+      } else {
+        const url = URL.createObjectURL(file);
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Imagem inválida.')); i.src = url; });
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        sources.push(c);
+      }
+      $('fileInfo').textContent = `${sources.length} ${sources.length === 1 ? 'etiqueta' : 'etiquetas'} (uma por página).`;
+      render();
+    } catch (e) {
+      $('fileInfo').textContent = 'Não consegui abrir o arquivo: ' + (e && e.message || e);
+    }
+  }
+
+  function contentBox(c) {
+    const { width: w, height: h } = c;
+    const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < 200) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < 0) return null;
+    const pad = Math.round(Math.max(w, h) * 0.006);
+    return { x: Math.max(0, x0 - pad), y: Math.max(0, y0 - pad),
+      w: Math.min(w, x1 + pad + 1) - Math.max(0, x0 - pad), h: Math.min(h, y1 + pad + 1) - Math.max(0, y0 - pad) };
+  }
+
+  function toLabel(src, o) {
+    let box = { x: 0, y: 0, w: src.width, h: src.height };
+    if (o.trim) box = contentBox(src) || box;
+    const W = Math.round(o.wmm * DPMM), H = Math.round(o.hmm * DPMM);
+    const rot90 = o.autorot && (box.w > box.h) !== (W > H) && Math.abs(box.w - box.h) > Math.min(box.w, box.h) * 0.05;
+    const cw = rot90 ? box.h : box.w, ch = rot90 ? box.w : box.h;
+    const s = Math.min(W / cw, H / ch);
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const ctx = out.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.save(); ctx.translate(W / 2, H / 2);
+    if (o.rot180) ctx.rotate(Math.PI);
+    if (rot90) ctx.rotate(Math.PI / 2);
+    ctx.drawImage(src, box.x, box.y, box.w, box.h, -box.w * s / 2, -box.h * s / 2, box.w * s, box.h * s);
+    ctx.restore();
+
+    const img = ctx.getImageData(0, 0, W, H); const d = img.data;
+    const wb = Math.ceil(W / 8);
+    const bits = new Uint8Array(wb * H).fill(0xff); // TSPL: bit 1 = branco, 0 = preto
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const black = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < o.thr;
+        if (black) bits[y * wb + (x >> 3)] &= ~(0x80 >> (x & 7));
+        const v = black ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+      }
+    }
+    if (o.invert) for (let i = 0; i < bits.length; i++) bits[i] ^= 0xff;
+    ctx.putImageData(img, 0, 0);
+    return { bits, W, H, wb, preview: out };
+  }
+
+  let renderTimer = 0;
+  function render() {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(() => {
+      const o = opts();
+      labels = sources.map((s) => toLabel(s, o));
+      const box = $('previews'); box.innerHTML = '';
+      labels.forEach((l, i) => {
+        const f = document.createElement('figure'); f.appendChild(l.preview);
+        const cap = document.createElement('figcaption'); cap.textContent = `Etiqueta ${i + 1} · ${o.wmm}×${o.hmm} mm`;
+        f.appendChild(cap); box.appendChild(f);
+      });
+      refreshPrintButton();
+    }, 120);
+  }
+
+  // ---------- TSPL ----------
+  const enc = (s) => new TextEncoder().encode(s);
+  function concat(parts) {
+    const len = parts.reduce((a, p) => a + p.length, 0); const out = new Uint8Array(len);
+    let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+  }
+  function labelJob(l, o) {
+    let head = `SIZE ${o.wmm} mm,${o.hmm} mm\r\nGAP ${o.gap} mm,0 mm\r\n`;
+    if (o.density) head += `DENSITY ${o.density}\r\n`;
+    head += `CLS\r\nBITMAP 0,0,${l.wb},${l.H},0,`;
+    return concat([enc(head), l.bits, enc(`\r\nPRINT 1,${o.copies}\r\n`)]);
+  }
+
+  async function printAll() {
+    if (!chr || !labels.length || busy) return;
+    busy = true; refreshPrintButton();
+    const o = opts(); const prog = $('prog'); prog.hidden = false; prog.value = 0;
+    const t0 = performance.now();
+    try {
+      for (let i = 0; i < labels.length; i++) {
+        const job = labelJob(labels[i], o);
+        log(`Enviando etiqueta ${i + 1} de ${labels.length}…`);
+        await sendBytes(job, o.fast, (f) => { prog.value = ((i + f) / labels.length) * 100; });
+      }
+      log(`Enviado em ${((performance.now() - t0) / 1000).toFixed(1)} s.`);
+    } catch (e) {
+      log('Falha no envio: ' + (e && e.message || e) + (o.fast ? ' Tente desligar o "Envio rápido".' : ''));
+    } finally { busy = false; refreshPrintButton(); setTimeout(() => { prog.hidden = true; }, 1500); }
+  }
+
+  async function printTest() {
+    if (!chr || busy) return;
+    busy = true; refreshPrintButton();
+    try {
+      const now = new Date().toLocaleString('pt-BR');
+      await sendBytes(enc(`CLS\r\nTEXT 40,40,"3",0,1,1,"TESTE DO APP OK"\r\nTEXT 40,90,"2",0,1,1,"${now}"\r\nPRINT 1\r\n`), false);
+      log('Teste enviado.');
+    } catch (e) { log('Falha no teste: ' + (e && e.message || e)); }
+    finally { busy = false; refreshPrintButton(); }
+  }
+
+  // ---------- inicialização ----------
+  loadSettings();
+  if (!navigator.bluetooth) {
+    $('btWarn').hidden = false;
+    $('btWarn').textContent = !window.isSecureContext
+      ? 'Esta página precisa ser aberta por https:// para usar o Bluetooth.'
+      : 'Este navegador não tem Bluetooth. No iPhone, abra esta página no app Bluefy; no computador, use Chrome ou Edge.';
+    $('btnConnect').disabled = true;
+  }
+  $('btnConnect').onclick = connect;
+  $('btnDisconnect').onclick = disconnect;
+  $('btnTest').onclick = printTest;
+  $('btnPrint').onclick = printAll;
+  $('file').onchange = (e) => { const f = e.target.files[0]; if (f) loadFile(f); };
+  for (const k of SETTINGS) $(k).addEventListener('input', () => {
+    if (k === 'thr') $('thrOut').textContent = $('thr').value;
+    saveSettings(); if (!['copies', 'fast', 'density', 'gap'].includes(k)) render();
+  });
+  window.mdkApp = { loadFile, labelJob, opts, get labels() { return labels; } };
+})();
+</script>
+</body>
+</html>
